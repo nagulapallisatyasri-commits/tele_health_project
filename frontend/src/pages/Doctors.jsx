@@ -6,6 +6,12 @@ import { useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { message } from 'antd'
 
+const getProfilePhotoUrl = (photoPath) => {
+  if (!photoPath) return null;
+  if (photoPath.startsWith('blob:') || photoPath.startsWith('http://') || photoPath.startsWith('https://')) return photoPath;
+  return photoPath.startsWith('/') ? photoPath : '/' + photoPath;
+};
+
 const sampleDoctors = [
   {
     _id: '1',
@@ -189,14 +195,22 @@ const Doctors = () => {
       if (specialization) params.specialization = specialization
       
       const res = await axios.get('/api/doctors', { params })
-      if (res.data.data.length > 0) {
-        setDoctors(res.data.data)
+      if (search || specialization) {
+        setDoctors(res.data.data || [])
       } else {
-        setDoctors(sampleDoctors)
+        if (res.data.data && res.data.data.length > 0) {
+          setDoctors(res.data.data)
+        } else {
+          setDoctors(sampleDoctors)
+        }
       }
     } catch (error) {
       console.error('Error fetching doctors:', error)
-      setDoctors(sampleDoctors)
+      if (search || specialization) {
+        setDoctors([])
+      } else {
+        setDoctors(sampleDoctors)
+      }
     } finally {
       setLoading(false)
     }
@@ -280,7 +294,7 @@ const Doctors = () => {
               <div className="relative">
                 <div className="h-56 bg-gradient-to-br from-blue-50 to-emerald-50 flex items-center justify-center">
                   <img
-                    src={doctor.user?.profilePhoto || doctorImages[index % doctorImages.length]}
+                    src={getProfilePhotoUrl(doctor.user?.profilePhoto) || doctorImages[index % doctorImages.length]}
                     alt={`Dr. ${doctor.user?.fullName}`}
                     className="w-40 h-40 rounded-full object-cover shadow-xl border-4 border-white"
                   />
@@ -318,11 +332,11 @@ const Doctors = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-emerald-500" />
-                    <span>Mon-Fri</span>
+                    <span>{doctor.workingDays || 'Mon-Fri'}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 text-purple-500" />
-                    <span>9AM-6PM</span>
+                    <span>{doctor.workingHours || '9AM-6PM'}</span>
                   </div>
                 </div>
 

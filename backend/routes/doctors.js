@@ -10,12 +10,12 @@ const {
   updateDoctorSchedule,
   approveDoctor
 } = require('../controllers/doctorController');
-const { protect, authorize } = require('../middlewares/auth');
+const { protect, authorize, optionalProtect } = require('../middlewares/auth');
 const upload = require('../middlewares/upload');
 
 const router = express.Router();
 
-router.get('/', getAllDoctors);
+router.get('/', optionalProtect, getAllDoctors);
 router.get('/:id', getDoctorById);
 router.get('/:id/schedule', getDoctorSchedule);
 

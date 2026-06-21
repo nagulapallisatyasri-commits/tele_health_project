@@ -8,7 +8,7 @@ const { body, validationResult } = require('express-validator');
 
 const getAllDoctors = async (req, res) => {
   try {
-    const { search, specialization, page = 1, limit = 10, showAll } = req.query;
+    const { search, specialization, page, limit, showAll } = req.query;
     
     const query = { isAvailable: true };
     if (showAll && req.user?.role === 'admin') {
@@ -21,30 +21,41 @@ const getAllDoctors = async (req, res) => {
       query.specialization = specialization;
     }
 
-    let doctors = await Doctor.find(query)
-      .populate('user')
-      .limit(limit * 1)
-      .skip((page - 1) * limit);
-
-    // Filter by search term after populating user
     if (search) {
-      const searchLower = search.toLowerCase();
-      doctors = doctors.filter(doctor => 
-        (doctor.user?.fullName?.toLowerCase().includes(searchLower)) ||
-        (doctor.specialization?.toLowerCase().includes(searchLower))
-      );
+      // Find matching users by fullName
+      const matchingUsers = await User.find({
+        fullName: { $regex: search, $options: 'i' }
+      }).select('_id');
+      
+      const userIds = matchingUsers.map(user => user._id);
+      
+      query.$or = [
+        { user: { $in: userIds } },
+        { specialization: { $regex: search, $options: 'i' } }
+      ];
     }
 
-    const total = doctors.length;
+    const total = await Doctor.countDocuments(query);
+
+    let doctorsQuery = Doctor.find(query).populate('user');
+
+    // Only apply pagination if page or limit query parameters are explicitly provided
+    if (page || limit) {
+      const pageNum = parseInt(page) || 1;
+      const limitNum = parseInt(limit) || 10;
+      doctorsQuery = doctorsQuery.limit(limitNum).skip((pageNum - 1) * limitNum);
+    }
+
+    const doctors = await doctorsQuery;
 
     res.json({
       success: true,
       data: doctors,
       pagination: {
-        page: Number(page),
-        limit: Number(limit),
+        page: page ? Number(page) : 1,
+        limit: limit ? Number(limit) : total,
         total,
-        pages: Math.ceil(total / limit)
+        pages: limit ? Math.ceil(total / Number(limit)) : 1
       }
     });
   } catch (error) {
@@ -219,7 +230,7 @@ const createDoctor = async (req, res) => {
 
     let profilePhoto = '';
     if (req.file) {
-      profilePhoto = req.file.path;
+      profilePhoto = `/uploads/${req.file.filename}`;
     }
 
     const user = await User.create({
@@ -238,8 +249,10 @@ const createDoctor = async (req, res) => {
         qualification: req.body.qualification,
         licenseNumber: req.body.licenseNumber,
         bio: req.body.bio || '',
-        consultationFee: req.body.consultationFee || 0,
-        isApproved: false
+        consultationFee: Number(req.body.consultationFee) || 0,
+        workingDays: req.body.workingDays || 'Mon-Fri',
+        workingHours: req.body.workingHours || '9AM-6PM',
+        isApproved: req.body.isApproved !== undefined ? (req.body.isApproved === 'true' || req.body.isApproved === true) : true
       });
 
     const populatedDoctor = await Doctor.findById(doctor._id).populate('user');
@@ -259,7 +272,7 @@ const updateDoctor = async (req, res) => {
     }
 
     if (req.file) {
-      req.body.profilePhoto = req.file.path;
+      req.body.profilePhoto = `/uploads/${req.file.filename}`;
       await User.findByIdAndUpdate(doctor.user, { profilePhoto: req.body.profilePhoto });
     }
 

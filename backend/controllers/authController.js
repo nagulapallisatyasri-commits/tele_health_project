@@ -38,7 +38,7 @@ const register = async (req, res) => {
     } else if (role === 'doctor') {
       let profilePhoto = '';
       if (req.file) {
-        profilePhoto = req.file.path;
+        profilePhoto = `/uploads/${req.file.filename}`;
       }
 
       // Update user with profile photo
@@ -53,7 +53,9 @@ const register = async (req, res) => {
         qualification: req.body.qualification,
         licenseNumber: req.body.licenseNumber,
         bio: req.body.bio || '',
-        consultationFee: req.body.consultationFee || 0,
+        consultationFee: Number(req.body.consultationFee) || 0,
+        workingDays: req.body.workingDays || 'Mon-Fri',
+        workingHours: req.body.workingHours || '9AM-6PM',
         isApproved: false
       });
 

@@ -53,7 +53,8 @@ const setup = async () => {
         consultationFee: 100,
         rating: 4.9,
         totalReviews: 10,
-        isAvailable: true
+        isAvailable: true,
+        isApproved: true
       });
       console.log('Doctor Nobitha created successfully');
     } else {

@@ -27,9 +27,23 @@ const ProfileSettings = () => {
     fullName: '',
     email: '',
     mobileNumber: '',
-    profilePhoto: null
+    profilePhoto: null,
+    specialization: '',
+    experience: '',
+    qualification: '',
+    licenseNumber: '',
+    consultationFee: 0,
+    bio: '',
+    workingDays: '',
+    workingHours: ''
   })
   const [profilePreview, setProfilePreview] = useState(null)
+
+  const getProfilePhotoUrl = (photoPath) => {
+    if (!photoPath) return null;
+    if (photoPath.startsWith('blob:') || photoPath.startsWith('http://') || photoPath.startsWith('https://')) return photoPath;
+    return photoPath.startsWith('/') ? photoPath : '/' + photoPath;
+  };
 
   useEffect(() => {
     if (successMessage) {
@@ -48,7 +62,15 @@ const ProfileSettings = () => {
         fullName: user.fullName || '',
         email: user.email || '',
         mobileNumber: user.mobileNumber || '',
-        profilePhoto: null
+        profilePhoto: null,
+        specialization: user.doctor?.specialization || '',
+        experience: user.doctor?.experience || '',
+        qualification: user.doctor?.qualification || '',
+        licenseNumber: user.doctor?.licenseNumber || '',
+        consultationFee: user.doctor?.consultationFee || 0,
+        bio: user.doctor?.bio || '',
+        workingDays: user.doctor?.workingDays || 'Mon-Fri',
+        workingHours: user.doctor?.workingHours || '9AM-6PM'
       })
       setProfilePreview(user.profilePhoto)
     }
@@ -75,7 +97,7 @@ const ProfileSettings = () => {
           <div className="flex flex-col items-center mb-8">
             <div className="w-32 h-32 rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 flex items-center justify-center text-white text-4xl font-bold overflow-hidden">
               {profilePreview ? (
-                <img src={profilePreview} alt="Profile" className="w-full h-full object-cover" />
+                <img src={getProfilePhotoUrl(profilePreview)} alt="Profile" className="w-full h-full object-cover" />
               ) : (
                 user?.fullName?.charAt(0) || 'U'
               )}
@@ -115,6 +137,96 @@ const ProfileSettings = () => {
               value={formData.mobileNumber}
               onChange={(e) => setFormData({ ...formData, mobileNumber: e.target.value})}
               className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Specialization / Category</label>
+              <input
+                type="text"
+                value={formData.specialization}
+                onChange={(e) => setFormData({ ...formData, specialization: e.target.value})}
+                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Years of Experience</label>
+              <input
+                type="number"
+                value={formData.experience}
+                onChange={(e) => setFormData({ ...formData, experience: e.target.value})}
+                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Qualification</label>
+              <input
+                type="text"
+                value={formData.qualification}
+                onChange={(e) => setFormData({ ...formData, qualification: e.target.value})}
+                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">License Number</label>
+              <input
+                type="text"
+                value={formData.licenseNumber}
+                onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value})}
+                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Consultation Fee ($)</label>
+              <input
+                type="number"
+                value={formData.consultationFee}
+                onChange={(e) => setFormData({ ...formData, consultationFee: e.target.value})}
+                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Working Days</label>
+              <input
+                type="text"
+                value={formData.workingDays}
+                onChange={(e) => setFormData({ ...formData, workingDays: e.target.value})}
+                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Working Hours</label>
+              <input
+                type="text"
+                value={formData.workingHours}
+                onChange={(e) => setFormData({ ...formData, workingHours: e.target.value})}
+                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Short Description / Bio</label>
+            <textarea
+              value={formData.bio}
+              onChange={(e) => setFormData({ ...formData, bio: e.target.value})}
+              rows={4}
+              className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 resize-none"
               required
             />
           </div>
@@ -391,6 +503,7 @@ const DoctorDashboard = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const dispatch = useDispatch()
   const location = useLocation()
+  const { user } = useSelector((state) => state.auth)
 
   const handleLogout = () => {
     dispatch(logout())
@@ -455,6 +568,19 @@ const DoctorDashboard = () => {
       {/* Main content */}
       <main className="flex-1 md:ml-0 ml-0 p-6 md:p-8">
         <div className="md:ml-0">
+          {user?.doctor && !user.doctor.isApproved && (
+            <div className="mb-8 p-5 bg-amber-50/80 border-l-4 border-amber-500 rounded-2xl shadow-sm backdrop-blur-md flex items-start gap-4 transition-all">
+              <div className="p-2 bg-amber-100 rounded-xl text-amber-600">
+                <Clock className="w-6 h-6 animate-pulse" />
+              </div>
+              <div className="flex-1">
+                <h4 className="font-bold text-amber-900 text-lg">Account Pending Administrative Approval</h4>
+                <p className="text-amber-700 text-sm mt-1 leading-relaxed">
+                  Your registration is currently under review by our medical directors. During this time, patients will not be able to find you or book appointments with you. You will receive an immediate notification as soon as your account is approved.
+                </p>
+              </div>
+            </div>
+          )}
           <Routes>
             <Route path="/" element={<DoctorHome />} />
             <Route path="appointments" element={<DoctorAppointments />} />

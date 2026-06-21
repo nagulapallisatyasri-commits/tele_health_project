@@ -49,6 +49,9 @@ function App() {
             boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
           }
         })
+        if (data.title === 'Account Approved' || data.title === 'Account Rejected') {
+          dispatch(loadUser())
+        }
         window.dispatchEvent(new CustomEvent('new-notification'))
       })
 

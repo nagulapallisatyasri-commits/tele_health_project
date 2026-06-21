@@ -41,7 +41,11 @@ const Register = () => {
     experience: '',
     qualification: '',
     licenseNumber: '',
-    profilePhoto: null
+    profilePhoto: null,
+    bio: '',
+    consultationFee: '',
+    workingDays: 'Mon-Fri',
+    workingHours: '9AM-6PM'
   });
 
   const dispatch = useDispatch();
@@ -101,6 +105,10 @@ const Register = () => {
       submitData.qualification = formData.qualification;
       submitData.licenseNumber = formData.licenseNumber;
       submitData.profilePhoto = formData.profilePhoto;
+      submitData.bio = formData.bio;
+      submitData.consultationFee = formData.consultationFee;
+      submitData.workingDays = formData.workingDays;
+      submitData.workingHours = formData.workingHours;
     }
 
     dispatch(register(submitData));
@@ -562,6 +570,70 @@ const Register = () => {
                               onChange={handleChange}
                               className="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 transition-all text-gray-800 bg-white"
                               placeholder="LIC123456"
+                              required
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <label className="flex items-center text-sm font-semibold text-gray-700">
+                              Consultation Fee ($)
+                              <span className="text-red-500 ml-1">*</span>
+                            </label>
+                            <input
+                              type="number"
+                              name="consultationFee"
+                              value={formData.consultationFee}
+                              onChange={handleChange}
+                              className="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 transition-all text-gray-800 bg-white"
+                              placeholder="150"
+                              required
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <label className="flex items-center text-sm font-semibold text-gray-700">
+                              Working Days
+                              <span className="text-red-500 ml-1">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              name="workingDays"
+                              value={formData.workingDays}
+                              onChange={handleChange}
+                              className="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 transition-all text-gray-800 bg-white"
+                              placeholder="Mon-Fri"
+                              required
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <label className="flex items-center text-sm font-semibold text-gray-700">
+                              Working Hours
+                              <span className="text-red-500 ml-1">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              name="workingHours"
+                              value={formData.workingHours}
+                              onChange={handleChange}
+                              className="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 transition-all text-gray-800 bg-white"
+                              placeholder="9AM-6PM"
+                              required
+                            />
+                          </div>
+
+                          <div className="space-y-2 md:col-span-2">
+                            <label className="flex items-center text-sm font-semibold text-gray-700">
+                              Short Description / Bio
+                              <span className="text-red-500 ml-1">*</span>
+                            </label>
+                            <textarea
+                              name="bio"
+                              value={formData.bio}
+                              onChange={handleChange}
+                              rows={3}
+                              className="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 transition-all text-gray-800 bg-white resize-none"
+                              placeholder="Briefly describe your specialties and approach..."
                               required
                             />
                           </div>

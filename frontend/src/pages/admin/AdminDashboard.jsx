@@ -14,12 +14,27 @@ import {
   Upload,
   CheckCircle,
   Clock,
-  UserCheck
+  UserCheck,
+  Search,
+  Plus,
+  Award,
+  Mail,
+  Phone,
+  Activity,
+  DollarSign,
+  XCircle
 } from 'lucide-react'
 import { useDispatch, useSelector } from 'react-redux'
 import { logout, updateProfile, clearError, clearSuccessMessage } from '../../redux/authSlice'
 import axios from 'axios'
 import { message } from 'antd'
+import { motion, AnimatePresence } from 'framer-motion'
+
+const getProfilePhotoUrl = (photoPath) => {
+  if (!photoPath) return null;
+  if (photoPath.startsWith('blob:') || photoPath.startsWith('http://') || photoPath.startsWith('https://')) return photoPath;
+  return photoPath.startsWith('/') ? photoPath : '/' + photoPath;
+};
 
 const ProfileSettings = () => {
   const { user, loading, error, successMessage } = useSelector((state) => state.auth)
@@ -76,7 +91,7 @@ const ProfileSettings = () => {
           <div className="flex flex-col items-center mb-8">
             <div className="w-32 h-32 rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 flex items-center justify-center text-white text-4xl font-bold overflow-hidden">
               {profilePreview ? (
-                <img src={profilePreview} alt="Profile" className="w-full h-full object-cover" />
+                <img src={getProfilePhotoUrl(profilePreview)} alt="Profile" className="w-full h-full object-cover" />
               ) : (
                 user?.fullName?.charAt(0) || 'U'
               )}
@@ -260,8 +275,12 @@ const AdminHome = () => {
               stats.pendingDoctorApprovals.map((doctor) => (
                 <div key={doctor._id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 flex items-center justify-center text-white font-bold">
-                      {doctor.user?.fullName?.charAt(0) || 'D'}
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 flex items-center justify-center text-white font-bold overflow-hidden">
+                      {doctor.user?.profilePhoto ? (
+                        <img src={getProfilePhotoUrl(doctor.user.profilePhoto)} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        doctor.user?.fullName?.charAt(0) || 'D'
+                      )}
                     </div>
                     <div>
                       <p className="font-semibold text-gray-800">Dr. {doctor.user?.fullName}</p>
@@ -297,6 +316,26 @@ const AdminHome = () => {
 const DoctorsManagement = () => {
   const [doctors, setDoctors] = useState([])
   const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [specialization, setSpecialization] = useState('')
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [modalLoading, setModalLoading] = useState(false)
+  const [formData, setFormData] = useState({
+    fullName: '',
+    email: '',
+    password: '',
+    mobileNumber: '',
+    specialization: '',
+    experience: '',
+    qualification: '',
+    licenseNumber: '',
+    consultationFee: '',
+    workingDays: 'Mon-Fri',
+    workingHours: '9AM-6PM',
+    bio: '',
+    profilePhoto: null,
+    isApproved: true
+  })
 
   const fetchDoctors = async () => {
     try {
@@ -315,7 +354,7 @@ const DoctorsManagement = () => {
     try {
       const res = await axios.put(`/api/doctors/${doctorId}/approve`, { isApproved })
       if (res.data.success) {
-        message.success(`Doctor ${isApproved ? 'approved' : 'rejected'} successfully!`)
+        message.success(`Doctor status updated successfully!`)
         fetchDoctors()
       }
     } catch (err) {
@@ -327,6 +366,63 @@ const DoctorsManagement = () => {
     fetchDoctors()
   }, [])
 
+  const handleFormChange = (e) => {
+    if (e.target.name === 'profilePhoto') {
+      setFormData({ ...formData, profilePhoto: e.target.files[0] })
+    } else {
+      setFormData({ ...formData, [e.target.name]: e.target.value })
+    }
+  }
+
+  const handleAddDoctorSubmit = async (e) => {
+    e.preventDefault()
+    setModalLoading(true)
+    try {
+      const submitData = new FormData()
+      Object.keys(formData).forEach(key => {
+        if (formData[key] !== null && formData[key] !== undefined) {
+          submitData.append(key, formData[key])
+        }
+      })
+      const res = await axios.post('/api/doctors', submitData)
+      if (res.data.success) {
+        message.success('Doctor registered successfully!')
+        setIsModalOpen(false)
+        setFormData({
+          fullName: '',
+          email: '',
+          password: '',
+          mobileNumber: '',
+          specialization: '',
+          experience: '',
+          qualification: '',
+          licenseNumber: '',
+          consultationFee: '',
+          workingDays: 'Mon-Fri',
+          workingHours: '9AM-6PM',
+          bio: '',
+          profilePhoto: null,
+          isApproved: true
+        })
+        fetchDoctors()
+      }
+    } catch (err) {
+      message.error(err.response?.data?.message || 'Failed to add doctor')
+    } finally {
+      setModalLoading(false)
+    }
+  }
+
+  const filteredDoctors = doctors.filter(doctor => {
+    const nameMatch = (doctor.user?.fullName || '').toLowerCase().includes(search.toLowerCase()) || 
+                      (doctor.specialization || '').toLowerCase().includes(search.toLowerCase()) ||
+                      (doctor.licenseNumber || '').toLowerCase().includes(search.toLowerCase())
+    const specMatch = specialization ? doctor.specialization === specialization : true
+    return nameMatch && specMatch
+  })
+
+  const specializations = [...new Set(doctors.map(d => d.specialization))].filter(Boolean)
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
@@ -336,47 +432,408 @@ const DoctorsManagement = () => {
   }
 
   return (
-    <div>
-      <h1 className="text-3xl font-bold text-gray-800 mb-8">Doctors Management</h1>
+    <div className="space-y-8">
+      {/* Header and Add Button */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-800">Doctors Management</h1>
+          <p className="text-gray-500 mt-1">Manage registration approvals, suspend accounts, and register new doctors</p>
+        </div>
+        <button
+          onClick={() => setIsModalOpen(true)}
+          className="bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white px-5 py-3 rounded-xl font-semibold flex items-center gap-2 shadow-lg shadow-blue-500/20 transition-all active:scale-95"
+        >
+          <Plus className="w-5 h-5" />
+          Add Doctor
+        </button>
+      </div>
+
+      {/* Filter Section */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex flex-col sm:flex-row gap-4">
+        <div className="flex-1 relative">
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <input
+            type="text"
+            placeholder="Search doctors by name, license, specialization..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all text-gray-800 text-sm"
+          />
+        </div>
+        <select
+          value={specialization}
+          onChange={(e) => setSpecialization(e.target.value)}
+          className="px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 bg-white text-sm"
+        >
+          <option value="">All Specializations</option>
+          {specializations.map(spec => (
+            <option key={spec} value={spec}>{spec}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* Doctors Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {doctors.map((doctor) => (
-          <div key={doctor._id} className="bg-white rounded-xl shadow-lg p-6">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 flex items-center justify-center text-white text-2xl font-bold">
-                {doctor.user?.fullName?.charAt(0) || 'D'}
+        {filteredDoctors.map((doctor) => (
+          <div key={doctor._id} className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden flex flex-col justify-between hover:shadow-xl transition-all duration-300">
+            <div>
+              {/* Doctor Card Top Banner */}
+              <div className="bg-gradient-to-br from-blue-50 to-emerald-50/50 p-5 border-b border-gray-100 flex items-center gap-4">
+                <div className="w-16 h-16 rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 flex items-center justify-center text-white text-2xl font-bold overflow-hidden shadow-md flex-shrink-0">
+                  {doctor.user?.profilePhoto ? (
+                    <img src={getProfilePhotoUrl(doctor.user.profilePhoto)} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    doctor.user?.fullName?.charAt(0) || 'D'
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-bold text-lg text-gray-800">Dr. {doctor.user?.fullName}</h3>
+                  <div className="flex flex-wrap items-center gap-2 mt-1">
+                    <span className="bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full text-xs font-semibold">{doctor.specialization}</span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                      doctor.isApproved ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                    }`}>
+                      {doctor.isApproved ? 'Approved' : 'Pending'}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div>
-                <h3 className="font-bold text-lg text-gray-800">Dr. {doctor.user?.fullName}</h3>
-                <p className="text-sm text-gray-500">{doctor.specialization}</p>
+
+              {/* Doctor Details Body */}
+              <div className="p-5 space-y-4">
+                <div className="grid grid-cols-2 gap-3 text-xs text-gray-600">
+                  <div className="space-y-1">
+                    <span className="text-gray-400 block uppercase tracking-wider">Qualification</span>
+                    <span className="font-bold text-gray-800 text-sm flex items-center gap-1">
+                      <Award className="w-4 h-4 text-blue-500" />
+                      {doctor.qualification}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-gray-400 block uppercase tracking-wider">Experience</span>
+                    <span className="font-bold text-gray-800 text-sm flex items-center gap-1">
+                      <Activity className="w-4 h-4 text-emerald-500" />
+                      {doctor.experience} years
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-gray-400 block uppercase tracking-wider">Consultation Fee</span>
+                    <span className="font-bold text-gray-800 text-sm flex items-center gap-0.5">
+                      <DollarSign className="w-4 h-4 text-purple-500" />
+                      ${doctor.consultationFee}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-gray-400 block uppercase tracking-wider">License Number</span>
+                    <span className="font-semibold text-gray-800 text-sm">{doctor.licenseNumber}</span>
+                  </div>
+                </div>
+
+                <div className="border-t border-gray-50 pt-4 space-y-2 text-xs text-gray-600">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-slate-400" />
+                    <span><strong>Hours:</strong> {doctor.workingHours} ({doctor.workingDays})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-slate-400" />
+                    <a href={`mailto:${doctor.user?.email}`} className="hover:text-blue-600 font-medium">{doctor.user?.email}</a>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-4 h-4 text-slate-400" />
+                    <a href={`tel:${doctor.user?.mobileNumber}`} className="hover:text-blue-600 font-medium">{doctor.user?.mobileNumber}</a>
+                  </div>
+                </div>
+
+                {doctor.bio && (
+                  <div className="border-t border-gray-50 pt-4">
+                    <span className="text-gray-400 text-xs block uppercase tracking-wider mb-1">Biography</span>
+                    <p className="text-xs text-gray-600 italic line-clamp-3 leading-relaxed">{doctor.bio}</p>
+                  </div>
+                )}
               </div>
             </div>
-            <div className="text-sm text-gray-600 space-y-1 mb-4">
-              <p><strong>License:</strong> {doctor.licenseNumber}</p>
-              <p><strong>Experience:</strong> {doctor.experience} years</p>
-              <p><strong>Status:</strong> {doctor.isApproved ? 
-                <span className="text-green-600 font-medium">Approved</span> : 
-                <span className="text-yellow-600 font-medium">Pending Approval</span>}
-              </p>
-            </div>
-            {!doctor.isApproved && (
-              <div className="flex gap-2">
-                <button
-                  onClick={() => handleApprove(doctor._id, true)}
-                  className="flex-1 bg-gradient-to-r from-blue-600 to-emerald-600 text-white py-2 rounded-lg font-semibold text-sm"
-                >
-                  Approve
-                </button>
+
+            {/* Doctor Actions */}
+            <div className="p-5 pt-0 border-t border-gray-50/50 mt-auto flex gap-3">
+              {doctor.isApproved ? (
                 <button
                   onClick={() => handleApprove(doctor._id, false)}
-                  className="flex-1 border-2 border-gray-300 text-gray-700 py-2 rounded-lg font-semibold text-sm"
+                  className="w-full border-2 border-red-200 text-red-600 hover:bg-red-50 py-2.5 rounded-xl font-semibold text-sm transition-all"
                 >
-                  Reject
+                  Revoke Approval
                 </button>
-              </div>
-            )}
+              ) : (
+                <>
+                  <button
+                    onClick={() => handleApprove(doctor._id, true)}
+                    className="flex-1 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white py-2.5 rounded-xl font-semibold text-sm shadow-md shadow-blue-500/10 transition-all active:scale-95"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    onClick={() => handleApprove(doctor._id, false)}
+                    className="flex-1 border-2 border-gray-300 text-gray-600 hover:bg-gray-50 py-2.5 rounded-xl font-semibold text-sm transition-all"
+                  >
+                    Reject
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         ))}
       </div>
+
+      {/* No results empty state */}
+      {filteredDoctors.length === 0 && (
+        <div className="text-center py-16 bg-white rounded-2xl border border-gray-100 shadow-sm">
+          <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+          <h3 className="text-xl font-bold text-gray-700">No doctors match your query</h3>
+          <p className="text-gray-500 mt-1">Try adjusting your filters or search terms.</p>
+        </div>
+      )}
+
+      {/* Add Doctor Modal */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsModalOpen(false)}
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
+            />
+            
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="bg-white rounded-3xl shadow-2xl relative z-10 w-full max-w-2xl my-8 overflow-hidden border border-slate-100"
+            >
+              {/* Modal Header */}
+              <div className="bg-gradient-to-r from-blue-600 to-emerald-600 p-6 text-white flex justify-between items-center">
+                <div>
+                  <h3 className="text-xl font-bold">Add Doctor Profile</h3>
+                  <p className="text-blue-100 text-sm mt-0.5">Register a verified medical professional profile</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Form */}
+              <form onSubmit={handleAddDoctorSubmit} className="p-6 max-h-[70vh] overflow-y-auto space-y-6">
+                <h4 className="font-bold text-gray-700 text-sm border-b pb-2">Account Details</h4>
+                <div className="grid md:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Full Name *</label>
+                    <input
+                      type="text"
+                      name="fullName"
+                      required
+                      value={formData.fullName}
+                      onChange={handleFormChange}
+                      placeholder="Dr. Sarah Mitchell"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Email Address *</label>
+                    <input
+                      type="email"
+                      name="email"
+                      required
+                      value={formData.email}
+                      onChange={handleFormChange}
+                      placeholder="sarah.m@telehealth.com"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Password *</label>
+                    <input
+                      type="password"
+                      name="password"
+                      required
+                      value={formData.password}
+                      onChange={handleFormChange}
+                      placeholder="••••••••"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Mobile Number *</label>
+                    <input
+                      type="tel"
+                      name="mobileNumber"
+                      required
+                      value={formData.mobileNumber}
+                      onChange={handleFormChange}
+                      placeholder="9876543210"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <h4 className="font-bold text-gray-700 text-sm border-b pb-2 pt-2">Professional Details</h4>
+                <div className="grid md:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Specialization *</label>
+                    <input
+                      type="text"
+                      name="specialization"
+                      required
+                      value={formData.specialization}
+                      onChange={handleFormChange}
+                      placeholder="Cardiology, Neurology, Pediatrics..."
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Years of Experience *</label>
+                    <input
+                      type="number"
+                      name="experience"
+                      required
+                      value={formData.experience}
+                      onChange={handleFormChange}
+                      placeholder="10"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Qualification *</label>
+                    <input
+                      type="text"
+                      name="qualification"
+                      required
+                      value={formData.qualification}
+                      onChange={handleFormChange}
+                      placeholder="MD, MBBS, FRCP"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">License Number *</label>
+                    <input
+                      type="text"
+                      name="licenseNumber"
+                      required
+                      value={formData.licenseNumber}
+                      onChange={handleFormChange}
+                      placeholder="CAR-001"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Consultation Fee ($) *</label>
+                    <input
+                      type="number"
+                      name="consultationFee"
+                      required
+                      value={formData.consultationFee}
+                      onChange={handleFormChange}
+                      placeholder="150"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Working Days *</label>
+                    <input
+                      type="text"
+                      name="workingDays"
+                      required
+                      value={formData.workingDays}
+                      onChange={handleFormChange}
+                      placeholder="Mon-Fri"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Working Hours *</label>
+                    <input
+                      type="text"
+                      name="workingHours"
+                      required
+                      value={formData.workingHours}
+                      onChange={handleFormChange}
+                      placeholder="9AM-6PM"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-gray-700">Approved Immediately?</label>
+                    <select
+                      name="isApproved"
+                      value={formData.isApproved}
+                      onChange={(e) => setFormData({ ...formData, isApproved: e.target.value === 'true' })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 bg-white text-sm"
+                    >
+                      <option value="true">Yes, Approve & Publish</option>
+                      <option value="false">No, Keep Pending Approval</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-gray-700">Biography / Short Description *</label>
+                  <textarea
+                    name="bio"
+                    required
+                    rows={3}
+                    value={formData.bio}
+                    onChange={handleFormChange}
+                    placeholder="Provide a summary of medical specialties and professional biography..."
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 transition-all text-gray-800 resize-none text-sm"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-gray-700 font-medium">Profile Photo</label>
+                  <div className="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center hover:border-blue-500 transition-all bg-slate-50/50">
+                    <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                    <input
+                      type="file"
+                      name="profilePhoto"
+                      accept="image/*"
+                      onChange={handleFormChange}
+                      className="hidden"
+                      id="modal-profile-photo"
+                    />
+                    <label
+                      htmlFor="modal-profile-photo"
+                      className="cursor-pointer text-blue-600 hover:text-blue-700 font-semibold text-sm"
+                    >
+                      {formData.profilePhoto ? formData.profilePhoto.name : 'Select profile photo'}
+                    </label>
+                    <p className="text-xs text-gray-400 mt-1">PNG, JPG up to 5MB</p>
+                  </div>
+                </div>
+
+                {/* Submit button */}
+                <button
+                  type="submit"
+                  disabled={modalLoading}
+                  className="w-full bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white py-3.5 rounded-xl font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {modalLoading ? (
+                    <>
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Registering Doctor...
+                    </>
+                  ) : (
+                    'Add Doctor Profile'
+                  )}
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

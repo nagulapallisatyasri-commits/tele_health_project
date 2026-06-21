@@ -6,6 +6,12 @@ import { Menu, X, User, HeartPulse, Bell } from 'lucide-react'
 import { Popover, List, Spin } from 'antd'
 import axios from 'axios'
 
+const getProfilePhotoUrl = (photoPath) => {
+  if (!photoPath) return null;
+  if (photoPath.startsWith('blob:') || photoPath.startsWith('http://') || photoPath.startsWith('https://')) return photoPath;
+  return photoPath.startsWith('/') ? photoPath : '/' + photoPath;
+};
+
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false)
   const { isAuthenticated, user } = useSelector((state) => state.auth)
@@ -150,8 +156,12 @@ const Navbar = () => {
                 </Popover>
 
                 <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
-                  <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-emerald-500 rounded-full flex items-center justify-center text-white font-semibold">
-                    {user?.fullName?.charAt(0) || 'U'}
+                  <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-emerald-500 rounded-full flex items-center justify-center text-white font-semibold overflow-hidden">
+                    {user?.profilePhoto ? (
+                      <img src={getProfilePhotoUrl(user.profilePhoto)} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      user?.fullName?.charAt(0) || 'U'
+                    )}
                   </div>
                   <button
                     onClick={handleLogout}

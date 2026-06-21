@@ -21,6 +21,12 @@ import axios from 'axios'
 import { message } from 'antd'
 import Doctors from '../Doctors'
 
+const getProfilePhotoUrl = (photoPath) => {
+  if (!photoPath) return null;
+  if (photoPath.startsWith('blob:') || photoPath.startsWith('http://') || photoPath.startsWith('https://')) return photoPath;
+  return photoPath.startsWith('/') ? photoPath : '/' + photoPath;
+};
+
 const ProfileSettings = () => {
   const { user, loading, error, successMessage } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
@@ -76,7 +82,7 @@ const ProfileSettings = () => {
           <div className="flex flex-col items-center mb-8">
             <div className="w-32 h-32 rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 flex items-center justify-center text-white text-4xl font-bold overflow-hidden">
               {profilePreview ? (
-                <img src={profilePreview} alt="Profile" className="w-full h-full object-cover" />
+                <img src={getProfilePhotoUrl(profilePreview)} alt="Profile" className="w-full h-full object-cover" />
               ) : (
                 user?.fullName?.charAt(0) || 'U'
               )}
@@ -218,8 +224,12 @@ const PatientHome = () => {
             stats.recentAppointments.map((appt) => (
               <div key={appt._id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 flex items-center justify-center text-white font-bold">
-                    {appt.doctor?.user?.fullName?.charAt(0) || 'D'}
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 flex items-center justify-center text-white font-bold overflow-hidden">
+                    {appt.doctor?.user?.profilePhoto ? (
+                      <img src={getProfilePhotoUrl(appt.doctor.user.profilePhoto)} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      appt.doctor?.user?.fullName?.charAt(0) || 'D'
+                    )}
                   </div>
                   <div>
                     <p className="font-semibold text-gray-800">Dr. {appt.doctor?.user?.fullName}</p>
@@ -323,8 +333,12 @@ const PatientAppointments = () => {
               <div>
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 font-bold text-lg">
-                      {appt.doctor?.user?.fullName?.charAt(0) || 'D'}
+                    <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 font-bold text-lg overflow-hidden">
+                      {appt.doctor?.user?.profilePhoto ? (
+                        <img src={getProfilePhotoUrl(appt.doctor.user.profilePhoto)} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        appt.doctor?.user?.fullName?.charAt(0) || 'D'
+                      )}
                     </div>
                     <div>
                       <h4 className="font-bold text-gray-800 text-lg">Dr. {appt.doctor?.user?.fullName}</h4>

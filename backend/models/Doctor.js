@@ -46,6 +46,14 @@ const doctorSchema = new mongoose.Schema({
   totalReviews: {
     type: Number,
     default: 0
+  },
+  workingDays: {
+    type: String,
+    default: 'Mon-Fri'
+  },
+  workingHours: {
+    type: String,
+    default: '9AM-6PM'
   }
 }, {
   timestamps: true
